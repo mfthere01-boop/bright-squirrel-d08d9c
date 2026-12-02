@@ -156,7 +156,7 @@ label input,label select,label textarea,.in{display:block;width:100%;margin-top:
 <datalist id="pl"></datalist>
 </fieldset>
 <div class="adv ai"><button class="btn ai" id="advGo">Suggest address and check reuse</button>
-<div class="sub" style="margin-top:6px">Finds an address 10 to 12 miles from this facility and any persona you already used within 20 miles or 30 minutes.</div>
+<div class="sub" style="margin-top:6px">Finds an upscale residential street 10 to 15 miles from this facility and any persona you already used within 20 miles or 30 minutes.</div>
 <div id="advOut"></div></div>
 <div class="acts"><span><button class="btn" id="rmbtn" style="color:var(--blk)">Delete work</button>
 <span id="rmrow" hidden>Delete this work with its notes and files? <button class="btn" id="rmyes" style="color:var(--blk)">Yes, delete</button> <button class="btn" id="rmno">Keep</button></span></span></div>
@@ -218,7 +218,7 @@ label input,label select,label textarea,.in{display:block;width:100%;margin-top:
 <div class="db">
 <div class="sec"><h3>1. Read persona details from your notes</h3><div class="sub">Your notes already hold persona names, addresses and relatives. AI copies them into the persona fields so reuse checks work. You review before anything is saved.</div>
 <div class="acts end"><button class="btn ai" id="plRead">Scan my notes</button></div><div id="plReadOut"></div></div>
-<div class="sec"><h3>2. Plan personas for facilities not started</h3><div class="sub">For each facility, AI picks a persona you already used nearby, or a new address 10 to 12 miles away. Nearby facilities share one new address.</div>
+<div class="sec"><h3>2. Plan personas for facilities not started or in progress</h3><div class="sub">For each facility, AI picks a persona you already used nearby, or a new upscale residential address 10 to 15 miles away. Nearby facilities share one new address.</div>
 <div class="acts end"><button class="btn ai" id="plRun">Plan personas</button></div><div id="plOut"></div></div>
 </div></dialog>
 
@@ -299,7 +299,7 @@ const mapUrl=(o,d)=>"https://www.google.com/maps/dir/?api=1&origin="+enc(o)+"&de
 function norm(r){const o=Object.assign({id:"",name:"",phone:"",programs:"",contact:"",status:"Not started",workDate:"",approvedDate:"",persona:"",pPhone:"",pEmail:"",pAddr:"",pStory:"",address:"",link:"",notes:"",log:[],calls:[],todo:[],files:[]},r);["log","calls","todo","files"].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[]});return o}
 const clean=r=>{const c=clone(r);delete c.isNew;return c};
 function stdTodo(p){const P=String(p||"").toUpperCase();const L=["Monthly base rate: studio","Monthly base rate: 1 bedroom","Monthly base rate: 2 bedroom","Community or entrance fee","Second person fee","Care levels and fees (assessment, tiers)","Medication management fee","Move-in deposit","Current move-in specials","Yearly rate increase","Contract terms and notice to leave","Tour availability and next openings","Staff name and title you spoke with","Brochure or pricing sheet received"];if(P.indexOf("MC")>-1)L.splice(5,0,"Memory care monthly rate");return L.map(t=>({id:uid(),t:t,v:"",done:false}))}
-const newRec=()=>norm({id:"W"+Date.now().toString(36),name:"",status:"Not started",workDate:today(),todo:stdTodo("")});
+const newRec=()=>norm({id:"W"+Date.now().toString(36),name:"",status:"In progress",workDate:today(),todo:stdTodo("")});
 
 let S={records:[],personas:[],loading:true},mode="",DB=null,ASSETS=null,SAMPLE=null,DL=null;
 let flt="All",sk="workDate",sd=-1,cur=null,curNew=false,tmr=0,editNote=null,advRes=null,revRes=null,scanRes=[],planRes=[],planDone=new Set(),pEdit=null,seeding=false;
@@ -568,17 +568,17 @@ Name: ${c.name}
 Address: ${c.address}
 ${c.notes?"Shopper's own note: "+c.notes.slice(0,300):""}
 
-RULE 1 (new address): the persona's home address must be about 10 to 12 miles by road from the target community's address, in a real town or neighborhood with ordinary residential streets.
+RULE 1 (new address): the persona's home address must be about 10 to 15 miles by road from the target community's address, on a real street in an upscale residential neighborhood (affluent, well-kept single-family homes, e.g. established or higher-income subdivisions). Avoid commercial strips, highways, industrial areas, apartment-heavy or low-income areas, and rural roads.
 RULE 2 (reuse): a persona and home address already used for another community may be reused for the target when that other community is within about 20 miles or about 30 minutes' drive of the target.
 
 ALREADY USED (id | community | community address | persona | persona home address | number | email):
 ${list||"(none yet)"}
 
 Reply with only JSON in this shape:
-{"reuse":[{"id":"<id from the list>","miles":<estimated road miles between that community and the target>,"minutes":<estimated drive minutes>,"homeMiles":<estimated road miles from that persona's home address to the target>,"note":"<short caution or reason>"}],"newAddresses":[{"address":"<street name, town, state ZIP>","miles":<estimated road miles to the target, 10 to 12>,"why":"<few words: direction and town>"}],"warnings":["<anything uncertain>"]}
-Put in "reuse" only entries that satisfy rule 2 (miles at most 20 or minutes at most 30), nearest first, at most 5, and only ids from the list. Give exactly 3 newAddresses in different towns or directions, each with a street name and no house number.`;
+{"reuse":[{"id":"<id from the list>","miles":<estimated road miles between that community and the target>,"minutes":<estimated drive minutes>,"homeMiles":<estimated road miles from that persona's home address to the target>,"note":"<short caution or reason>"}],"newAddresses":[{"address":"<street name, town, state ZIP>","miles":<estimated road miles to the target, 10 to 15>,"why":"<few words: direction, town and why the neighborhood is upscale>"}],"warnings":["<anything uncertain>"]}
+Put in "reuse" only entries that satisfy rule 2 (miles at most 20 or minutes at most 30), nearest first, at most 5, and only ids from the list. Give exactly 3 newAddresses in different towns or directions, each on an upscale residential street, with a street name and no house number.`;
  busy($("advGo"),true,"Thinking...");out.innerHTML='<div class="msg">Estimating distances. This can take up to a minute.</div>';
- try{advRes=await SAMPLE.json(prompt,{cache:false});if(!advRes||!Array.isArray(advRes.newAddresses))throw new Error("No valid address suggestions came back. Try again.");advRes.newAddresses=advRes.newAddresses.filter(x=>x&&typeof x.address==='string'&&x.miles>=10&&x.miles<=12).slice(0,3);if(advRes.newAddresses.length!==3)throw new Error("AI did not return three addresses in the requested range. Try again.");if(cur===c)showAdv()}
+ try{advRes=await SAMPLE.json(prompt,{cache:false});if(!advRes||!Array.isArray(advRes.newAddresses))throw new Error("No valid address suggestions came back. Try again.");advRes.newAddresses=advRes.newAddresses.filter(x=>x&&typeof x.address==='string'&&x.miles>=10&&x.miles<=15).slice(0,3);if(advRes.newAddresses.length!==3)throw new Error("AI did not return three addresses in the requested range. Try again.");if(cur===c)showAdv()}
  catch(e){out.innerHTML='<div class="msg bad">'+E(aiErr(e))+"</div>"}
  finally{busy($("advGo"),false)}
 }
@@ -588,7 +588,7 @@ function showAdv(){
  const na=Array.isArray(r.newAddresses)?r.newAddresses:[],W=Array.isArray(r.warnings)?r.warnings:[];
  let h='<div class="advh">Reuse a persona you already used nearby</div>';
  h+=ru.length?ru.map(z=>{const x=z.x,rec=z.rec;return`<div class="ac"><div><b>${E(rec.persona||"Unnamed persona")}</b>${rec.pPhone?" · "+E(rec.pPhone):""}${rec.pEmail?" · "+E(rec.pEmail):""}<div class="sub">Home address: ${E(rec.pAddr)}</div><div class="sub">Used at ${E(rec.name)}, about ${E(x.miles)} mi / ${E(x.minutes)} min from this facility${x.homeMiles!=null?". Persona home is about "+E(x.homeMiles)+" mi from here":""}.${x.note?" "+E(x.note):""}</div></div><div class="ab"><button class="btn" data-a="ar" data-i="${z.i}">Use this persona</button><a class="lnk" href="${E(mapUrl(rec.pAddr,cur.address))}" target="_blank" rel="noopener">Check in Maps</a></div></div>`}).join(""):'<div class="msg">No earlier persona sits within 20 miles or 30 minutes of this facility.</div>';
- h+='<div class="advh">New address 10 to 12 miles away</div>';
+ h+='<div class="advh">New upscale residential address 10 to 15 miles away</div>';
  h+=na.length?na.map((a,i)=>`<div class="ac"><div><b>${E(a.address)}</b><div class="sub">About ${E(a.miles)} mi from this facility${a.why?" · "+E(a.why):""}</div></div><div class="ab"><button class="btn" data-a="an" data-i="${i}">Use this address</button><a class="lnk" href="${E(mapUrl(a.address,cur.address))}" target="_blank" rel="noopener">Check in Maps</a></div></div>`).join(""):'<div class="msg">No address suggestions came back. Try again.</div>';
  h+='<div class="sub" style="margin-top:8px">Distances are AI estimates. Open the Maps link to confirm the drive before you use an address.</div>'+W.map(w=>`<div class="sub">${E(w)}</div>`).join("");
  $("advOut").innerHTML=h;
@@ -683,11 +683,11 @@ $("plReadOut").addEventListener("click",async e=>{const b=e.target.closest("#scA
  for(const bx of boxes){if(!bx.checked)continue;const x=scanRes[+bx.dataset.i],r=x&&S.records.find(y=>y.id===x.id);if(!r)continue;const c=clone(r);["persona","pAddr","pPhone","pEmail","pStory"].forEach(k=>{if(!c[k]&&x[k])c[k]=String(x[k])});if(await commit(c)!==false)n++}
  $("plReadOut").innerHTML='<div class="msg">Saved persona details on '+n+' '+(n===1?"work":"works")+'.</div>'});
 async function runPlan(){
- const out=$("plOut");if(document.querySelector('#plReadOut #scApply')){out.innerHTML='<div class="msg">Review the extracted persona details and save checked entries before planning. Uncheck any details you do not want saved.</div>';return}const T=S.records.filter(r=>r.status==="Not started"&&!r.pAddr&&r.address),A=S.records.filter(r=>r.pAddr&&r.address);
- if(!T.length){out.innerHTML='<div class="msg">Every not-started facility with an address already has a persona.</div>';return}
+ const out=$("plOut");if(document.querySelector('#plReadOut #scApply')){out.innerHTML='<div class="msg">Review the extracted persona details and save checked entries before planning. Uncheck any details you do not want saved.</div>';return}const T=S.records.filter(r=>(r.status==="Not started"||r.status==="In progress")&&!r.pAddr&&r.address),A=S.records.filter(r=>r.pAddr&&r.address);
+ if(!T.length){out.innerHTML='<div class="msg">Every not-started or in-progress facility with an address already has a persona.</div>';return}
  const prompt=`You are helping a US senior-living mystery shopper plan which persona to use for each community she will phone. You have no internet or map access, so estimate road distances from your knowledge of US geography.
 
-RULE 1 (new address): a persona's home address must be about 10 to 12 miles by road from the community's address, in a real town with ordinary residential streets.
+RULE 1 (new address): a persona's home address must be about 10 to 15 miles by road from the community's address, on a real street in an upscale residential neighborhood (affluent, well-kept single-family homes, e.g. established or higher-income subdivisions). Avoid commercial strips, highways, industrial areas, apartment-heavy or low-income areas, and rural roads.
 RULE 2 (reuse): a persona and home address already used for another community may be reused when that other community is within about 20 miles or about 30 minutes' drive of the target community.
 
 TARGETS (id | community | address):
@@ -697,7 +697,7 @@ ALREADY USED (id | community | community address | persona | persona home addres
 ${A.map(r=>[r.id,r.name,r.address,r.persona||"(no name)",r.pAddr].join(" | ")).join("\n")||"(none yet)"}
 
 For every TARGET choose "reuse" (rule 2, using an id from ALREADY USED) when one fits, otherwise "new" (rule 1). Targets that need a new address and lie within about 20 miles of each other must share the same new address and the same "group" letter, so one persona covers them.
-Reply with only a JSON array, one object per target: [{"id":"<target id>","action":"reuse"|"new","fromId":"<ALREADY USED id, or empty>","miles":<est. road miles between the target and fromId's community, or 0>,"minutes":<est. drive minutes, or 0>,"address":"<for new: street name, town, state ZIP, no house number; else empty>","group":"<letter or empty>","note":"<short>"}]`;
+Reply with only a JSON array, one object per target: [{"id":"<target id>","action":"reuse"|"new","fromId":"<ALREADY USED id, or empty>","miles":<est. road miles between the target and fromId's community, or 0>,"minutes":<est. drive minutes, or 0>,"address":"<for new: upscale residential street name, town, state ZIP, no house number; else empty>","group":"<letter or empty>","note":"<short>"}]`;
  busy($("plRun"),true,"Planning...");out.innerHTML='<div class="msg">Planning '+T.length+' facilities. This can take a minute or two.</div>';
  try{const res=await SAMPLE.json(prompt,{cache:false,modelTier:"complex"});planDone=new Set();planRes=(Array.isArray(res)?res:[]).filter(x=>x&&T.some(r=>r.id===x.id));
  const ids=new Set();const groups=new Map();for(const x of planRes){if(ids.has(x.id))throw new Error('The plan contains duplicate facilities. Try again.');ids.add(x.id);if(x.action==='reuse'){if(!A.some(r=>r.id===x.fromId)||!((Number.isFinite(x.miles)&&x.miles>=0&&x.miles<=20)||(Number.isFinite(x.minutes)&&x.minutes>=0&&x.minutes<=30)))throw new Error('The plan contains an invalid reuse. Try again.')}else if(x.action==='new'&&typeof x.address==='string'&&x.address.trim()){if(x.group){if(groups.has(x.group)&&groups.get(x.group)!==x.address)throw new Error('A nearby group has inconsistent addresses. Try again.');groups.set(x.group,x.address)}}else throw new Error('The plan contains an incomplete address. Try again.')}
@@ -714,7 +714,7 @@ function showPlan(){
   return`<div class="ac"><div><b>${E(r.name)}</b><div class="sub">${E(r.address)}</div><div>${body}</div>${x.note?`<div class="sub">${E(x.note)}</div>`:""}</div><div class="ab">${done?'<span class="sub">Applied</span>':`<button class="btn" data-a="pa" data-i="${i}">Apply</button>`}${link?`<a class="lnk" href="${E(link)}" target="_blank" rel="noopener">Check in Maps</a>`:""}</div></div>`}).join("")+'<div class="acts end"><button class="btn pri" data-a="paAll">Apply all</button></div><div class="sub">Distances are AI estimates. Applying fills the persona fields on the facility. You can still edit them.</div>';
 }
 async function applyPlan(i){
- const x=planRes[i];if(!x||planDone.has(i))return;const r=S.records.find(y=>y.id===x.id);if(!r||r.status!=="Not started"||r.pAddr)return;const c=clone(r),a=x.action==="reuse"?S.records.find(y=>y.id===x.fromId):null;
+ const x=planRes[i];if(!x||planDone.has(i))return;const r=S.records.find(y=>y.id===x.id);if(!r||(r.status!=="Not started"&&r.status!=="In progress")||r.pAddr)return;const c=clone(r),a=x.action==="reuse"?S.records.find(y=>y.id===x.fromId):null;
  if(a){c.persona=c.persona||a.persona||"";c.pPhone=a.pPhone||"";c.pEmail=a.pEmail||"";c.pAddr=a.pAddr||"";c.pStory=a.pStory||""}
  else if(x.address)c.pAddr=String(x.address);else return;
  if(await commit(c)!==false)planDone.add(i);
